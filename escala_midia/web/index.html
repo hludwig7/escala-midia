@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escala de Mídia — IPB Central</title>
+<style>
+  :root {
+    --azul: #1f4e78;
+    --azul-escuro: #163a5a;
+    --azul-claro: #e8f0f8;
+    --texto: #1d2733;
+    --sutil: #5f6b7a;
+    --borda: #d9e0e8;
+    --fundo: #f4f6f9;
+    --cartao: #ffffff;
+    --alerta: #8a5a00;
+    --alerta-fundo: #fff6e0;
+    --alerta-borda: #f0d48a;
+    --erro: #a52a2a;
+    --erro-fundo: #fdecec;
+    --ok: #1d6b3a;
+    --raio: 10px;
+    --sombra: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    font-size: 15px;
+    color: var(--texto);
+    background: var(--fundo);
+  }
+
+  button, input, select { font: inherit; color: inherit; }
+
+  /* ---------- topo ---------- */
+  .topo {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+    padding: 12px 24px;
+    background: var(--azul); color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
+  }
+  .marca h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  .marca span { font-size: 13px; opacity: .8; }
+
+  .abas { display: flex; gap: 4px; }
+  .abas button {
+    border: 0; border-radius: 8px; padding: 8px 14px;
+    background: transparent; color: #fff; opacity: .8; cursor: pointer;
+  }
+  .abas button:hover { opacity: 1; background: rgba(255, 255, 255, .1); }
+  .abas button[aria-selected="true"] { opacity: 1; background: rgba(255, 255, 255, .18); font-weight: 600; }
+
+  .seletor-mes { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .seletor-mes button {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .35);
+    background: transparent; color: #fff; cursor: pointer; font-size: 18px; line-height: 1;
+  }
+  .seletor-mes button:hover { background: rgba(255, 255, 255, .12); }
+  .seletor-mes input {
+    height: 34px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .35);
+    background: rgba(255, 255, 255, .1); color: #fff; padding: 0 8px; color-scheme: dark;
+  }
+
+  /* ---------- conteúdo ---------- */
+  main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+  .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .barra h2 { margin: 0; font-size: 22px; }
+  .acoes { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+
+  h3 { margin: 28px 0 4px; font-size: 16px; }
+  .sutil { color: var(--sutil); font-size: 13px; }
+  p.sutil { margin: 0 0 10px; }
+
+  .botao {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--borda); border-radius: 8px; padding: 8px 14px;
+    background: var(--cartao); cursor: pointer; white-space: nowrap;
+  }
+  .botao:hover:not(:disabled) { border-color: #b8c4d2; background: #f8fafc; }
+  .botao:disabled { opacity: .55; cursor: not-allowed; }
+  .botao[aria-busy="true"] { cursor: progress; }
+  body.ocupado { cursor: progress; }
+  .botao.primario { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 600; }
+  .botao.primario:hover:not(:disabled) { background: var(--azul-escuro); }
+  .botao.perigo { color: var(--erro); }
+  .botao.pequeno { padding: 4px 10px; font-size: 13px; }
+  .botao:focus-visible, .celula:focus-visible, .abas button:focus-visible { outline: 3px solid #7fb0e0; outline-offset: 1px; }
+
+  .cartao {
+    background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio);
+    box-shadow: var(--sombra); overflow-x: auto;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--borda); }
+  thead th {
+    background: #f8fafc; font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .03em; color: var(--sutil); white-space: nowrap;
+  }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+  td.centro, th.centro { text-align: center; }
+
+  /* tabela da escala */
+  .tabela-escala th[scope="row"] { white-space: nowrap; font-weight: 600; }
+  .tabela-escala td { padding: 4px; }
+  .celula-caixa {
+    display: flex; align-items: stretch; min-height: 42px;
+    border: 1px solid transparent; border-radius: 8px;
+  }
+  .celula-caixa:hover { background: var(--azul-claro); border-color: #c5d7ea; }
+  .celula-caixa.travada { background: #edf3fa; border-color: #9dbbd9; }
+  .celula-caixa.conflito { background: var(--erro-fundo); border-color: #f1b8b8; color: var(--erro); }
+  .celula {
+    flex: 1; min-width: 0; padding: 8px; border: 0; border-radius: 8px;
+    background: transparent; text-align: left; cursor: pointer;
+  }
+  .celula .motivo { display: block; font-size: 11px; }
+  .cadeado {
+    flex: none; width: 30px; display: flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 6px; background: transparent; color: #8a97a6; opacity: .4; cursor: pointer;
+  }
+  .celula-caixa:hover .cadeado, .cadeado:focus-visible { opacity: 1; }
+  .cadeado:hover { background: rgba(31, 78, 120, .1); color: var(--azul); }
+  .cadeado[aria-pressed="true"] { opacity: 1; color: var(--azul); }
+  .cadeado:disabled { cursor: progress; }
+  .cadeado:focus-visible { outline: 3px solid #7fb0e0; outline-offset: 1px; }
+  .grupo-opcoes h3 {
+    margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--sutil);
+  }
+  .grupo-opcoes:first-child h3 { margin-top: 0; }
+  .opcao-detalhe { color: var(--sutil); font-size: 13px; }
+  .vazio-celula { color: #a0aab6; padding: 8px; display: block; }
+
+  .vazio { padding: 28px; text-align: center; color: var(--sutil); }
+
+  /* alertas */
+  .alertas {
+    margin: 0 0 16px; padding: 12px 16px; border-radius: var(--raio);
+    background: var(--alerta-fundo); border: 1px solid var(--alerta-borda); color: var(--alerta);
+  }
+  .alertas summary { cursor: pointer; font-weight: 600; }
+  .alertas ul { margin: 8px 0 0; padding-left: 20px; }
+  .alertas li { margin: 2px 0; }
+
+  /* ausências */
+  .ausencias input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--erro); }
+  .ausencias td.marcado { background: var(--erro-fundo); }
+
+  /* pessoas */
+  .marca-sim { color: var(--ok); font-weight: 700; }
+  .marca-nao { color: #c3cad3; }
+  .etiqueta { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .etiqueta.ativo { background: #e3f4e9; color: var(--ok); }
+  .etiqueta.inativo { background: #eceff3; color: var(--sutil); }
+  tr.inativo td, tr.inativo th { color: var(--sutil); }
+  .linha-acoes { display: flex; gap: 6px; justify-content: flex-end; }
+  .alternar { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+
+  /* equilíbrio */
+  .barra-grafico { height: 10px; border-radius: 99px; background: #e9eef4; min-width: 120px; overflow: hidden; display: flex; }
+  .barra-grafico span { display: block; height: 100%; }
+  .barra-grafico .hist { background: #8fb3d6; }
+  .barra-grafico .atual { background: var(--azul); }
+  .legenda { display: flex; gap: 16px; font-size: 13px; color: var(--sutil); margin: 0 0 10px; }
+  .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  /* diálogos */
+  dialog {
+    border: 0; border-radius: 14px; padding: 0; width: min(460px, calc(100vw - 32px));
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .25); color: var(--texto);
+  }
+  dialog::backdrop { background: rgba(15, 25, 40, .45); }
+  .dialogo-corpo { padding: 20px 22px; }
+  .dialogo-corpo h2 { margin: 0 0 14px; font-size: 18px; }
+  .dialogo-rodape { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; background: #f8fafc; border-top: 1px solid var(--borda); }
+  .campo { display: block; margin-bottom: 14px; }
+  .campo > span { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .campo input[type="text"] { width: 100%; padding: 9px 10px; border: 1px solid var(--borda); border-radius: 8px; }
+  .grade-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .grade-opcoes label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .erro-dialogo { color: var(--erro); background: var(--erro-fundo); border-radius: 8px; padding: 8px 10px; margin: 0 0 12px; }
+  .opcoes-troca { max-height: 55vh; overflow-y: auto; }
+  .lista-candidatos { display: grid; gap: 6px; }
+  .lista-candidatos .botao { justify-content: space-between; flex-wrap: wrap; width: 100%; white-space: normal; text-align: left; }
+  .lista-candidatos .opcao-detalhe { margin-left: auto; }
+
+  /* avisos (toasts) */
+  .avisos { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: grid; gap: 8px; max-width: min(420px, calc(100vw - 40px)); }
+  .aviso { padding: 12px 16px; border-radius: 10px; color: #fff; background: #26323f; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
+  .aviso.erro { background: var(--erro); }
+  .aviso.ok { background: var(--ok); }
+
+  /* compartilhar */
+  .compartilhar {
+    position: fixed; inset: 0; z-index: 40; overflow-y: auto;
+    background: rgba(15, 25, 40, .6); padding: 24px 12px;
+  }
+  .compartilhar-acoes { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .compartilhar-acoes p { width: 100%; text-align: center; color: #fff; margin: 0 0 4px; font-size: 13px; }
+  .folha {
+    width: min(440px, 100%); margin: 0 auto; background: #fff; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .3);
+  }
+  .folha-topo { background: var(--azul); color: #fff; padding: 18px 20px; }
+  .folha-topo small { display: block; opacity: .8; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .folha-topo strong { display: block; font-size: 22px; margin-top: 2px; }
+  .folha-dia { padding: 12px 20px 14px; border-bottom: 1px solid var(--borda); }
+  .folha-dia:last-child { border-bottom: 0; }
+  .folha-dia h4 { margin: 0 0 8px; color: var(--azul); font-size: 15px; }
+  .folha-dia dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 14px; }
+  .folha-dia dt { color: var(--sutil); }
+  .folha-dia dd { margin: 0; font-weight: 600; }
+
+  [hidden] { display: none !important; }
+
+  @media (max-width: 720px) {
+    .topo { padding: 10px 14px; }
+    .seletor-mes { margin-left: 0; }
+    main { padding: 16px 12px; }
+    .acoes { margin-left: 0; }
+  }
+
+  @media print {
+    @page { margin: 12mm; }
+    body { background: #fff; }
+    .topo, main, dialog, .avisos, .compartilhar-acoes { display: none !important; }
+    .compartilhar { display: block !important; position: static; background: none; padding: 0; overflow: visible; }
+    .folha { box-shadow: none; border: 1px solid var(--borda); width: 100%; max-width: 560px; }
+    .folha-topo, .folha-dia h4 { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .folha-dia { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="marca">
+    <h1>Escala de Mídia</h1>
+    <span>IPB Central</span>
+  </div>
+  <nav class="abas" role="tablist" aria-label="Seções">
+    <button type="button" role="tab" data-aba="escala" aria-selected="true">Escala do mês</button>
+    <button type="button" role="tab" data-aba="pessoas" aria-selected="false">Pessoas</button>
+    <button type="button" role="tab" data-aba="equilibrio" aria-selected="false">Equilíbrio</button>
+  </nav>
+  <div class="seletor-mes">
+    <button type="button" id="mes-anterior" aria-label="Mês anterior">‹</button>
+    <input type="month" id="campo-mes" aria-label="Mês da escala" required>
+    <button type="button" id="mes-seguinte" aria-label="Próximo mês">›</button>
+  </div>
+</header>
+
+<main>
+  <!-- Escala -->
+  <section id="aba-escala" role="tabpanel">
+    <div class="barra">
+      <div>
+        <h2 id="titulo-mes">Carregando…</h2>
+        <span id="info-escala" class="sutil"></span>
+      </div>
+      <div class="acoes">
+        <button type="button" class="botao primario" id="btn-gerar">Gerar escala</button>
+        <button type="button" class="botao" id="btn-compartilhar">Compartilhar</button>
+        <button type="button" class="botao" id="btn-excel">Baixar Excel</button>
+        <button type="button" class="botao perigo" id="btn-apagar">Apagar</button>
+      </div>
+    </div>
+
+    <details class="alertas" id="alertas" hidden open>
+      <summary id="alertas-titulo"></summary>
+      <ul id="alertas-lista"></ul>
+    </details>
+
+    <div class="cartao">
+      <table class="tabela-escala" id="tabela-escala"></table>
+    </div>
+    <p class="sutil" id="dica-escala" style="margin-top:8px"></p>
+
+    <h3>Ausências do mês</h3>
+    <p class="sutil">Marque os domingos em que a pessoa <strong>não</strong> pode servir. Depois de marcar, gere a escala novamente ou troque a pessoa na tabela.</p>
+    <div class="cartao">
+      <table class="ausencias" id="tabela-ausencias"></table>
+    </div>
+  </section>
+
+  <!-- Pessoas -->
+  <section id="aba-pessoas" role="tabpanel" hidden>
+    <div class="barra">
+      <div>
+        <h2>Pessoas</h2>
+        <span id="info-pessoas" class="sutil"></span>
+      </div>
+      <div class="acoes">
+        <label class="alternar"><input type="checkbox" id="mostrar-inativos"> Mostrar inativos</label>
+        <button type="button" class="botao primario" id="btn-nova-pessoa">Adicionar pessoa</button>
+      </div>
+    </div>
+    <div class="cartao">
+      <table id="tabela-pessoas"></table>
+    </div>
+  </section>
+
+  <!-- Equilíbrio -->
+  <section id="aba-equilibrio" role="tabpanel" hidden>
+    <div class="barra">
+      <div>
+        <h2>Equilíbrio</h2>
+        <span id="info-equilibrio" class="sutil"></span>
+      </div>
+    </div>
+    <div class="legenda">
+      <span><i style="background:#8fb3d6"></i>Meses anteriores (usados nos pesos)</span>
+      <span><i style="background:var(--azul)"></i>Mês selecionado</span>
+    </div>
+    <div class="cartao">
+      <table id="tabela-equilibrio"></table>
+    </div>
+  </section>
+</main>
+
+<!-- Diálogo: pessoa -->
+<dialog id="dialogo-pessoa" aria-labelledby="dialogo-pessoa-titulo">
+  <form id="form-pessoa" method="dialog" novalidate>
+    <div class="dialogo-corpo">
+      <h2 id="dialogo-pessoa-titulo">Pessoa</h2>
+      <p class="erro-dialogo" id="erro-pessoa" hidden></p>
+      <label class="campo">
+        <span>Nome</span>
+        <input type="text" id="pessoa-nome" maxlength="60" autocomplete="off" required>
+      </label>
+      <div class="campo">
+        <span>Pode servir em</span>
+        <div class="grade-opcoes" id="pessoa-posicoes"></div>
+      </div>
+      <label class="alternar"><input type="checkbox" id="pessoa-ativo"> Ativo(a) — entra nas próximas escalas</label>
+    </div>
+    <div class="dialogo-rodape">
+      <button type="button" class="botao" data-fechar>Cancelar</button>
+      <button type="submit" class="botao primario" id="btn-salvar-pessoa">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Diálogo: troca manual -->
+<dialog id="dialogo-troca" aria-labelledby="dialogo-troca-titulo">
+  <div class="dialogo-corpo">
+    <h2 id="dialogo-troca-titulo">Trocar</h2>
+    <p class="sutil" id="troca-descricao"></p>
+    <div class="opcoes-troca" id="lista-candidatos"></div>
+  </div>
+  <div class="dialogo-rodape">
+    <button type="button" class="botao" data-fechar>Cancelar</button>
+  </div>
+</dialog>
+
+<!-- Diálogo: confirmação -->
+<dialog id="dialogo-confirmar" aria-labelledby="confirmar-titulo">
+  <div class="dialogo-corpo">
+    <h2 id="confirmar-titulo"></h2>
+    <p id="confirmar-texto"></p>
+  </div>
+  <div class="dialogo-rodape">
+    <button type="button" class="botao" id="confirmar-nao">Cancelar</button>
+    <button type="button" class="botao primario" id="confirmar-sim">Confirmar</button>
+  </div>
+</dialog>
+
+<!-- Compartilhar (também é o que sai na impressão) -->
+<div class="compartilhar" id="compartilhar" hidden>
+  <div class="compartilhar-acoes">
+    <p>Para o WhatsApp: tire um print desta folha (Win + Shift + S) ou salve em PDF.</p>
+    <button type="button" class="botao primario" id="btn-imprimir">Imprimir / Salvar PDF</button>
+    <button type="button" class="botao" id="btn-fechar-compartilhar">Fechar</button>
+  </div>
+  <div class="folha" id="folha"></div>
+</div>
+
+<div class="avisos" id="avisos" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+const NOMES_MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const CHAVE_MES = "escala-midia:mes";
+
+const estado = {
+  config: null,        // { posicoes: [{id, nome}], funcoes: [...], historico_meses }
+  pessoas: [],         // pessoas como o servidor devolve
+  mes: "",             // "AAAA-MM"
+  resumo: null,        // resposta de /api/meses/<mes>
+  aba: "escala",
+};
+
+const $ = (id) => document.getElementById(id);
+
+/* ------------------------------------------------------------------ util */
+
+/** Cria um elemento. Textos viram nós de texto (nunca HTML). */
+function el(tag, atributos = {}, ...filhos) {
+  const elemento = document.createElement(tag);
+  for (const [chave, valor] of Object.entries(atributos)) {
+    if (valor === false || valor === null || valor === undefined) continue;
+    if (chave === "class") elemento.className = valor;
+    else if (chave === "dataset") Object.assign(elemento.dataset, valor);
+    else if (chave.startsWith("on")) elemento.addEventListener(chave.slice(2), valor);
+    else if (valor === true) elemento.setAttribute(chave, "");
+    else elemento.setAttribute(chave, valor);
+  }
+  for (const filho of filhos.flat(Infinity)) {
+    if (filho === null || filho === undefined || filho === false) continue;
+    elemento.append(filho instanceof Node ? filho : document.createTextNode(String(filho)));
+  }
+  return elemento;
+}
+
+/** "2026-12-06" -> "06/12" (sem passar por Date, para não sofrer com fuso). */
+function dataCurta(iso) {
+  const [, mes, dia] = iso.split("-");
+  return `${dia}/${mes}`;
+}
+
+/** "2026-12-05T14:30:00" -> "05/12/2026 às 14:30". */
+function momento(iso) {
+  if (!iso) return "";
+  const [data, hora = ""] = iso.split("T");
+  const [ano, mes, dia] = data.split("-");
+  return `${dia}/${mes}/${ano}${hora ? " às " + hora.slice(0, 5) : ""}`;
+}
+
+function tituloMes(texto) {
+  const [ano, mes] = texto.split("-").map(Number);
+  return `${NOMES_MESES[mes - 1]} de ${ano}`;
+}
+
+function deslocarMes(texto, delta) {
+  const [ano, mes] = texto.split("-").map(Number);
+  const total = ano * 12 + (mes - 1) + delta;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
+function mesAtual() {
+  const hoje = new Date();
+  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function mesValido(texto) {
+  const partes = /^(\d{4})-(\d{2})$/.exec(texto || "");
+  if (!partes) return false;
+  const ano = Number(partes[1]);
+  const mes = Number(partes[2]);
+  return ano >= 2000 && ano <= 2100 && mes >= 1 && mes <= 12;
+}
+
+function nomePosicao(id) {
+  return estado.config.posicoes.find((p) => p.id === id)?.nome ?? id;
+}
+
+function pessoaPorId(id) {
+  return estado.pessoas.find((p) => p.id === id);
+}
+
+function ordenarPorNome(lista) {
+  return [...lista].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/** Motivo de conflito de uma célula já salva (ou null). */
+function conflito(pessoaId, posicao, data) {
+  const pessoa = pessoaPorId(pessoaId);
+  if (!pessoa) return "não cadastrada";
+  if (!pessoa.ativo) return "inativo(a)";
+  if (pessoa.indisponibilidade.includes(data)) return "marcou ausência";
+  const habilitada = posicao === "manha" ? pessoa.disponivel_manha : pessoa.funcoes.includes(posicao);
+  if (!habilitada) return "não habilitado(a)";
+  return null;
+}
+
+/* ------------------------------------------------------------------- api */
+
+async function api(metodo, caminho, corpo) {
+  const opcoes = { method: metodo, headers: {} };
+  if (metodo !== "GET") opcoes.headers["X-Escala-Hub"] = "1";
+  if (corpo !== undefined) {
+    opcoes.headers["Content-Type"] = "application/json";
+    opcoes.body = JSON.stringify(corpo);
+  }
+
+  let resposta;
+  try {
+    resposta = await fetch(caminho, opcoes);
+  } catch {
+    throw new Error("Não foi possível falar com o hub. Ele ainda está rodando no terminal?");
+  }
+
+  const tipo = resposta.headers.get("Content-Type") || "";
+  const dados = tipo.includes("application/json") ? await resposta.json().catch(() => null) : null;
+
+  if (!resposta.ok) throw new Error(dados?.erro || `Erro ${resposta.status}.`);
+  return { dados, resposta };
+}
+
+/* ----------------------------------------------------------- avisos/ui */
+
+function avisar(texto, tipo = "") {
+  const aviso = el("div", { class: `aviso ${tipo}`, role: tipo === "erro" ? "alert" : "status" }, texto);
+  $("avisos").append(aviso);
+  setTimeout(() => aviso.remove(), tipo === "erro" ? 7000 : 3500);
+}
+
+/** Executa uma ação desabilitando o botão e mostrando erros. */
+async function executar(botao, acao) {
+  if (botao) { botao.disabled = true; botao.setAttribute("aria-busy", "true"); }
+  document.body.classList.add("ocupado");
+  try {
+    return await acao();
+  } catch (erro) {
+    avisar(erro.message, "erro");
+    return undefined;
+  } finally {
+    document.body.classList.remove("ocupado");
+    if (botao) { botao.disabled = false; botao.removeAttribute("aria-busy"); }
+    atualizarBotoesEscala();
+  }
+}
+
+function confirmar(titulo, texto, rotulo = "Confirmar") {
+  const dialogo = $("dialogo-confirmar");
+  $("confirmar-titulo").textContent = titulo;
+  $("confirmar-texto").textContent = texto;
+  $("confirmar-sim").textContent = rotulo;
+
+  return new Promise((resolver) => {
+    const fechar = (resultado) => {
+      $("confirmar-sim").onclick = null;
+      $("confirmar-nao").onclick = null;
+      dialogo.onclose = null;
+      if (dialogo.open) dialogo.close();
+      resolver(resultado);
+    };
+    $("confirmar-sim").onclick = () => fechar(true);
+    $("confirmar-nao").onclick = () => fechar(false);
+    dialogo.onclose = () => fechar(false);
+    dialogo.showModal();
+  });
+}
+
+/* ---------------------------------------------------------- carregamento */
+
+async function carregarPessoas() {
+  const { dados } = await api("GET", "/api/pessoas");
+  estado.pessoas = dados.pessoas;
+}
+
+async function carregarMes() {
+  const mes = estado.mes;
+  const { dados } = await api("GET", `/api/meses/${mes}`);
+  if (mes !== estado.mes) return;   // o usuário já mudou de mês
+  estado.resumo = dados;
+}
+
+async function atualizarTudo() {
+  try {
+    await Promise.all([carregarPessoas(), carregarMes()]);
+  } catch (erro) {
+    avisar(erro.message, "erro");
+  }
+  renderizar();
+}
+
+function renderizar() {
+  if (!estado.config) return;
+  renderizarEscala();
+  renderizarAusencias();
+  renderizarPessoas();
+  renderizarFolha();
+  if (estado.aba === "equilibrio") carregarEquilibrio();
+}
+
+/* --------------------------------------------------------------- escala */
+
+/** Botões que dependem de existir escala para o mês exibido. */
+function atualizarBotoesEscala() {
+  const resumo = estado.resumo;
+  const carregado = Boolean(resumo) && resumo.mes === estado.mes;
+  const escala = carregado && Boolean(resumo.escala);
+  $("btn-gerar").textContent = escala ? "Gerar novamente" : "Gerar escala";
+  $("btn-gerar").disabled = !carregado;
+  for (const id of ["btn-compartilhar", "btn-excel", "btn-apagar"]) $(id).disabled = !escala;
+}
+
+function renderizarEscala() {
+  const resumo = estado.resumo;
+  const tabela = $("tabela-escala");
+  tabela.replaceChildren();
+
+  $("titulo-mes").textContent = tituloMes(estado.mes);
+
+  if (!resumo || resumo.mes !== estado.mes) {
+    $("info-escala").textContent = "Carregando…";
+    atualizarBotoesEscala();
+    return;
+  }
+
+  const escala = resumo.escala;
+  const travadas = escala ? contarTravadas(escala) : 0;
+  $("info-escala").textContent = escala
+    ? `Gerada em ${momento(escala.gerada_em)}` +
+      (escala.atualizada_em !== escala.gerada_em ? ` · alterada em ${momento(escala.atualizada_em)}` : "") +
+      (travadas ? ` · ${travadas === 1 ? "1 posição travada" : `${travadas} posições travadas`}` : "")
+    : `${resumo.domingos.length} domingos · escala ainda não gerada`;
+
+  atualizarBotoesEscala();
+
+  $("dica-escala").textContent = escala
+    ? "Clique em um nome para trocar a pessoa ou trocar duas pessoas de lugar. Use o cadeado para manter a posição ao gerar novamente."
+    : "Revise as ausências abaixo e clique em “Gerar escala”.";
+
+  // Alertas
+  const alertas = resumo.alertas;
+  $("alertas").hidden = alertas.length === 0;
+  $("alertas-titulo").textContent = alertas.length === 1 ? "1 alerta" : `${alertas.length} alertas`;
+  $("alertas-lista").replaceChildren(...alertas.map((texto) => el("li", {}, texto)));
+
+  // Tabela
+  const posicoes = estado.config.posicoes;
+  tabela.append(el("thead", {}, el("tr", {},
+    el("th", { scope: "col" }, "Domingo"),
+    posicoes.map((p) => el("th", { scope: "col" }, p.nome)),
+  )));
+
+  const diasSalvos = new Map((escala?.dias ?? []).map((dia) => [dia.data, dia]));
+  const corpo = el("tbody");
+
+  for (const domingo of resumo.domingos) {
+    const dia = diasSalvos.get(domingo);
+    const linha = el("tr", {}, el("th", { scope: "row" }, dataCurta(domingo)));
+
+    for (const posicao of posicoes) {
+      if (!dia) {
+        linha.append(el("td", {}, el("span", { class: "vazio-celula" }, "—")));
+        continue;
+      }
+      const pessoaId = dia.posicoes[posicao.id];
+      const nome = pessoaPorId(pessoaId)?.nome ?? "?";
+      const motivo = conflito(pessoaId, posicao.id, domingo);
+      const travada = dia.travadas.includes(posicao.id);
+      const quando = `${posicao.nome} em ${dataCurta(domingo)}`;
+
+      linha.append(el("td", {}, el("div", {
+        class: `celula-caixa${travada ? " travada" : ""}${motivo ? " conflito" : ""}`,
+      },
+        el("button", {
+          type: "button",
+          class: "celula",
+          title: `Trocar ${quando}`,
+          onclick: () => abrirTroca(domingo, posicao.id),
+        }, nome, motivo ? el("span", { class: "motivo" }, motivo) : null),
+        el("button", {
+          type: "button",
+          class: "cadeado",
+          "aria-pressed": String(travada),
+          "aria-label": `${travada ? "Destravar" : "Travar"} ${quando}`,
+          title: travada
+            ? "Travada: mantida ao gerar novamente. Clique para destravar."
+            : "Travar: manter esta pessoa ao gerar novamente.",
+          dataset: { data: domingo, posicao: posicao.id },
+          onclick: (evento) => alternarTrava(domingo, posicao.id, !travada, evento.currentTarget),
+        }, iconeCadeado(travada)),
+      )));
+    }
+    corpo.append(linha);
+  }
+  tabela.append(corpo);
+}
+
+async function gerar() {
+  const escala = estado.resumo?.escala;
+  if (escala) {
+    const travadas = contarTravadas(escala);
+    const texto = travadas
+      ? `${travadas === 1 ? "A posição travada será mantida" : `As ${travadas} posições travadas serão mantidas`}. ` +
+        "As demais serão sorteadas de novo, inclusive as trocas feitas à mão."
+      : `A escala atual de ${tituloMes(estado.mes)} será substituída, inclusive as trocas feitas à mão. ` +
+        "Para manter alguma posição, trave-a com o cadeado antes.";
+    const ok = await confirmar("Gerar novamente?", texto, "Gerar novamente");
+    if (!ok) return;
+  }
+  await executar($("btn-gerar"), async () => {
+    const { dados } = await api("POST", `/api/meses/${estado.mes}/gerar`);
+    estado.resumo = dados;
+    renderizar();
+    avisar("Escala gerada.", "ok");
+  });
+}
+
+async function apagar() {
+  const ok = await confirmar(
+    "Apagar escala?",
+    `A escala de ${tituloMes(estado.mes)} será apagada (inclusive as posições travadas) e deixará de contar no histórico.`,
+    "Apagar",
+  );
+  if (!ok) return;
+  await executar($("btn-apagar"), async () => {
+    await api("DELETE", `/api/meses/${estado.mes}`);
+    await carregarMes();
+    renderizar();
+    avisar("Escala apagada.", "ok");
+  });
+}
+
+function contarTravadas(escala) {
+  return escala.dias.reduce((total, dia) => total + dia.travadas.length, 0);
+}
+
+/** Ícone de cadeado (SVG), aberto ou fechado. */
+function iconeCadeado(fechado) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const atributos = {
+    viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor",
+    "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
+  };
+  for (const [chave, valor] of Object.entries(atributos)) svg.setAttribute(chave, valor);
+
+  const corpo = document.createElementNS(ns, "rect");
+  for (const [chave, valor] of Object.entries({ x: "5", y: "11", width: "14", height: "10", rx: "2" })) {
+    corpo.setAttribute(chave, valor);
+  }
+  const arco = document.createElementNS(ns, "path");
+  arco.setAttribute("d", fechado ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.6-1.7");
+  svg.append(corpo, arco);
+  return svg;
+}
+
+async function alternarTrava(data, posicao, travar, botao) {
+  const mes = estado.mes;
+  botao.disabled = true;
+  try {
+    const { dados } = await api("PUT", `/api/meses/${mes}/dias/${data}/${posicao}/trava`, { travada: travar });
+    if (mes !== estado.mes) return;
+    estado.resumo = dados;
+    renderizar();
+    document.querySelector(`.cadeado[data-data="${data}"][data-posicao="${posicao}"]`)?.focus();
+  } catch (erro) {
+    botao.disabled = false;
+    avisar(erro.message, "erro");
+  }
+}
+
+async function baixarExcel() {
+  await executar($("btn-excel"), async () => {
+    const { resposta } = await api("GET", `/api/meses/${estado.mes}/excel`);
+    const arquivo = await resposta.blob();
+    const url = URL.createObjectURL(arquivo);
+    const link = el("a", { href: url, download: `escala-midia-${estado.mes}.xlsx` });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+}
+
+/* ----------------------------------------------------------- troca manual */
+
+async function abrirTroca(data, posicao) {
+  const dialogo = $("dialogo-troca");
+  const lista = $("lista-candidatos");
+  const dia = estado.resumo.escala.dias.find((d) => d.data === data);
+  const atualId = dia.posicoes[posicao];
+  const atualNome = pessoaPorId(atualId)?.nome ?? "?";
+  const mes = estado.mes;
+  const nomeDaPosicao = nomePosicao(posicao);
+
+  $("dialogo-troca-titulo").textContent = `${nomeDaPosicao} — ${dataCurta(data)}`;
+  $("troca-descricao").textContent = `Hoje: ${atualNome}.` +
+    (dia.travadas.includes(posicao) ? " Esta posição está travada; a trava continua após a troca." : "");
+  lista.replaceChildren(el("p", { class: "sutil" }, "Carregando…"));
+  dialogo.showModal();
+
+  /** Aplica a escolha; `mensagem` vira o aviso de sucesso. */
+  async function escolher(pessoaId, mensagem, evento) {
+    const botoes = lista.querySelectorAll("button");
+    botoes.forEach((b) => { b.disabled = true; });
+    try {
+      const { dados: resumo } = await api("PUT", `/api/meses/${mes}/dias/${data}/${posicao}`, { pessoa_id: pessoaId });
+      if (mes === estado.mes) estado.resumo = resumo;
+      dialogo.close();
+      renderizar();
+      avisar(mensagem, "ok");
+    } catch (erro) {
+      avisar(erro.message, "erro");
+      botoes.forEach((b) => { b.disabled = false; });
+      evento.currentTarget?.focus();
+    }
+  }
+
+  const opcao = (rotulo, detalhe, aoEscolher) => el("button", {
+    type: "button", class: "botao", onclick: aoEscolher,
+  }, rotulo, el("span", { class: "opcao-detalhe" }, detalhe));
+
+  try {
+    const { dados } = await api("GET", `/api/meses/${mes}/dias/${data}/${posicao}/candidatos`);
+    const livres = dados.livres.filter((c) => c.id !== atualId);
+    const grupos = [];
+
+    if (livres.length) {
+      grupos.push(el("div", { class: "grupo-opcoes" },
+        el("h3", {}, "Colocar outra pessoa"),
+        el("div", { class: "lista-candidatos" }, livres.map((c) => opcao(
+          c.nome, "escolher",
+          (e) => escolher(c.id, `${c.nome} agora está em ${nomeDaPosicao} (${dataCurta(data)}).`, e),
+        ))),
+      ));
+    }
+
+    if (dados.permutas.length) {
+      grupos.push(el("div", { class: "grupo-opcoes" },
+        el("h3", {}, "Trocar de lugar com quem já está neste domingo"),
+        el("div", { class: "lista-candidatos" }, dados.permutas.map((c) => opcao(
+          c.nome, `está em ${c.posicao_nome} · ${atualNome} vai para ${c.posicao_nome}`,
+          (e) => escolher(c.id, `${c.nome} e ${atualNome} trocaram de lugar (${dataCurta(data)}).`, e),
+        ))),
+      ));
+    }
+
+    lista.replaceChildren(...(grupos.length
+      ? grupos
+      : [el("p", { class: "sutil" }, "Ninguém mais pode ocupar esta posição neste domingo.")]));
+  } catch (erro) {
+    lista.replaceChildren(el("p", { class: "erro-dialogo" }, erro.message));
+  }
+}
+
+/* -------------------------------------------------------------- ausências */
+
+function renderizarAusencias() {
+  const tabela = $("tabela-ausencias");
+  tabela.replaceChildren();
+  const resumo = estado.resumo;
+  if (!resumo || resumo.mes !== estado.mes) return;
+
+  const ativas = ordenarPorNome(estado.pessoas.filter((p) => p.ativo));
+
+  if (ativas.length === 0) {
+    tabela.append(el("tbody", {}, el("tr", {}, el("td", { class: "vazio" }, "Nenhuma pessoa ativa."))));
+    return;
+  }
+
+  tabela.append(el("thead", {}, el("tr", {},
+    el("th", { scope: "col" }, "Pessoa"),
+    resumo.domingos.map((d) => el("th", { scope: "col", class: "centro" }, dataCurta(d))),
+  )));
+
+  tabela.append(el("tbody", {}, ativas.map((pessoa) => el("tr", {},
+    el("th", { scope: "row" }, pessoa.nome),
+    resumo.domingos.map((domingo) => {
+      const ausente = pessoa.indisponibilidade.includes(domingo);
+      const celula = el("td", { class: `centro${ausente ? " marcado" : ""}` });
+      const caixa = el("input", {
+        type: "checkbox",
+        checked: ausente,
+        dataset: { pessoa: pessoa.id, data: domingo },
+        "aria-label": `${pessoa.nome} ausente em ${dataCurta(domingo)}`,
+        onchange: (evento) => alternarAusencia(pessoa, domingo, evento.target),
+      });
+      celula.append(caixa);
+      return celula;
+    }),
+  ))));
+}
+
+async function alternarAusencia(pessoa, data, caixa) {
+  const ausente = caixa.checked;
+  caixa.disabled = true;
+  try {
+    const { dados } = await api("PUT", `/api/pessoas/${pessoa.id}/ausencias/${data}`, { ausente });
+    const indice = estado.pessoas.findIndex((p) => p.id === pessoa.id);
+    if (indice >= 0) estado.pessoas[indice] = dados.pessoa;
+    await carregarMes();      // alertas dependem das ausências
+    renderizar();
+    document.querySelector(`#tabela-ausencias input[data-pessoa="${pessoa.id}"][data-data="${data}"]`)?.focus();
+  } catch (erro) {
+    caixa.checked = !ausente;
+    caixa.disabled = false;
+    avisar(erro.message, "erro");
+  }
+}
+
+/* ---------------------------------------------------------------- pessoas */
+
+function renderizarPessoas() {
+  if (!estado.config) return;
+  const mostrarInativos = $("mostrar-inativos").checked;
+  const todas = ordenarPorNome(estado.pessoas);
+  const visiveis = todas.filter((p) => mostrarInativos || p.ativo);
+  const ativas = todas.filter((p) => p.ativo).length;
+
+  $("info-pessoas").textContent =
+    `${ativas} ativa(s)` + (todas.length > ativas ? ` · ${todas.length - ativas} inativa(s)` : "");
+
+  const posicoes = estado.config.posicoes;
+  const tabela = $("tabela-pessoas");
+  tabela.replaceChildren(el("thead", {}, el("tr", {},
+    el("th", { scope: "col" }, "Nome"),
+    posicoes.map((p) => el("th", { scope: "col", class: "centro" }, p.nome)),
+    el("th", { scope: "col" }, "Situação"),
+    el("th", { scope: "col" }, el("span", { class: "sutil" }, "Ações")),
+  )));
+
+  if (visiveis.length === 0) {
+    tabela.append(el("tbody", {}, el("tr", {}, el("td", { class: "vazio", colspan: posicoes.length + 3 }, "Nenhuma pessoa cadastrada."))));
+    return;
+  }
+
+  tabela.append(el("tbody", {}, visiveis.map((pessoa) => el("tr", { class: pessoa.ativo ? "" : "inativo" },
+    el("th", { scope: "row" }, pessoa.nome),
+    posicoes.map((posicao) => {
+      const pode = posicao.id === "manha" ? pessoa.disponivel_manha : pessoa.funcoes.includes(posicao.id);
+      return el("td", { class: "centro" },
+        el("span", { class: pode ? "marca-sim" : "marca-nao", "aria-label": pode ? "sim" : "não" }, pode ? "✓" : "–"));
+    }),
+    el("td", {}, el("span", { class: `etiqueta ${pessoa.ativo ? "ativo" : "inativo"}` }, pessoa.ativo ? "Ativo(a)" : "Inativo(a)")),
+    el("td", {}, el("div", { class: "linha-acoes" },
+      el("button", { type: "button", class: "botao pequeno", onclick: () => abrirPessoa(pessoa) }, "Editar"),
+      el("button", { type: "button", class: "botao pequeno perigo", onclick: (e) => excluirPessoa(pessoa, e.target) }, "Excluir"),
+    )),
+  ))));
+}
+
+let pessoaEmEdicao = null;
+
+function abrirPessoa(pessoa = null) {
+  pessoaEmEdicao = pessoa;
+  $("dialogo-pessoa-titulo").textContent = pessoa ? `Editar ${pessoa.nome}` : "Adicionar pessoa";
+  $("erro-pessoa").hidden = true;
+  $("pessoa-nome").value = pessoa?.nome ?? "";
+  $("pessoa-ativo").checked = pessoa ? pessoa.ativo : true;
+
+  $("pessoa-posicoes").replaceChildren(...estado.config.posicoes.map((posicao) => {
+    const marcado = pessoa
+      ? (posicao.id === "manha" ? pessoa.disponivel_manha : pessoa.funcoes.includes(posicao.id))
+      : false;
+    return el("label", {}, el("input", { type: "checkbox", value: posicao.id, checked: marcado }), posicao.nome);
+  }));
+
+  $("dialogo-pessoa").showModal();
+  $("pessoa-nome").focus();
+}
+
+async function salvarPessoa(evento) {
+  evento.preventDefault();
+  const erro = $("erro-pessoa");
+  const marcadas = [...$("pessoa-posicoes").querySelectorAll("input:checked")].map((c) => c.value);
+  const corpo = {
+    nome: $("pessoa-nome").value.trim(),
+    disponivel_manha: marcadas.includes("manha"),
+    funcoes: marcadas.filter((id) => id !== "manha"),
+    ativo: $("pessoa-ativo").checked,
+  };
+
+  if (!corpo.nome) {
+    erro.textContent = "Informe o nome.";
+    erro.hidden = false;
+    $("pessoa-nome").focus();
+    return;
+  }
+
+  const botao = $("btn-salvar-pessoa");
+  botao.disabled = true;
+  try {
+    if (pessoaEmEdicao) {
+      await api("PUT", `/api/pessoas/${pessoaEmEdicao.id}`, corpo);
+    } else {
+      await api("POST", "/api/pessoas", corpo);
+    }
+    $("dialogo-pessoa").close();
+    avisar(pessoaEmEdicao ? "Pessoa atualizada." : "Pessoa adicionada.", "ok");
+    await atualizarTudo();
+  } catch (falha) {
+    erro.textContent = falha.message;
+    erro.hidden = false;
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+async function excluirPessoa(pessoa, botao) {
+  const ok = await confirmar(
+    `Excluir ${pessoa.nome}?`,
+    "Se a pessoa já aparece em alguma escala, ela será apenas desativada, para não perder o histórico. Caso contrário, será apagada.",
+    "Excluir",
+  );
+  if (!ok) return;
+  await executar(botao, async () => {
+    const { dados } = await api("DELETE", `/api/pessoas/${pessoa.id}`);
+    avisar(dados.resultado === "desativada"
+      ? `${pessoa.nome} foi desativado(a) (já tem histórico).`
+      : `${pessoa.nome} foi removido(a).`, "ok");
+    await atualizarTudo();
+  });
+}
+
+/* ------------------------------------------------------------- equilíbrio */
+
+async function carregarEquilibrio() {
+  const mes = estado.mes;
+  const tabela = $("tabela-equilibrio");
+  try {
+    const { dados } = await api("GET", `/api/meses/${mes}/equilibrio`);
+    if (mes !== estado.mes) return;
+
+    const meses = dados.meses_historico;
+    $("info-equilibrio").textContent = meses.length
+      ? `Meses anteriores considerados: ${meses.map(tituloMes).join(", ")}.`
+      : `Nenhuma escala salva nos ${estado.config.historico_meses} meses anteriores.`;
+
+    const maior = Math.max(1, ...dados.pessoas.map((p) => p.total));
+
+    tabela.replaceChildren(
+      el("thead", {}, el("tr", {},
+        el("th", { scope: "col" }, "Pessoa"),
+        el("th", { scope: "col", class: "centro" }, "Meses anteriores"),
+        el("th", { scope: "col", class: "centro" }, tituloMes(mes)),
+        el("th", { scope: "col", class: "centro" }, "Total"),
+        el("th", { scope: "col" }, ""),
+      )),
+      el("tbody", {}, dados.pessoas.length === 0
+        ? el("tr", {}, el("td", { class: "vazio", colspan: 5 }, "Sem dados."))
+        : dados.pessoas.map((p) => el("tr", { class: p.ativo ? "" : "inativo" },
+            el("th", { scope: "row" }, p.nome, p.ativo ? "" : " (inativo)"),
+            el("td", { class: "centro" }, p.historico),
+            el("td", { class: "centro" }, p.mes),
+            el("td", { class: "centro" }, el("strong", {}, p.total)),
+            el("td", {}, el("div", { class: "barra-grafico", "aria-hidden": "true" },
+              el("span", { class: "hist", style: `width:${(p.historico / maior) * 100}%` }),
+              el("span", { class: "atual", style: `width:${(p.mes / maior) * 100}%` }),
+            )),
+          ))),
+    );
+  } catch (erro) {
+    avisar(erro.message, "erro");
+  }
+}
+
+/* ------------------------------------------------------------ compartilhar */
+
+function renderizarFolha() {
+  const folha = $("folha");
+  const resumo = estado.resumo;
+  folha.replaceChildren();
+  if (!resumo?.escala || resumo.mes !== estado.mes) return;
+
+  folha.append(el("div", { class: "folha-topo" },
+    el("small", {}, "Escala de Mídia · IPB Central"),
+    el("strong", {}, tituloMes(estado.mes)),
+  ));
+
+  for (const dia of resumo.escala.dias) {
+    folha.append(el("section", { class: "folha-dia" },
+      el("h4", {}, `Domingo, ${dataCurta(dia.data)}`),
+      el("dl", {}, estado.config.posicoes.map((posicao) => [
+        el("dt", {}, posicao.nome),
+        el("dd", {}, pessoaPorId(dia.posicoes[posicao.id])?.nome ?? "?"),
+      ])),
+    ));
+  }
+}
+
+function abrirCompartilhar() {
+  renderizarFolha();
+  $("compartilhar").hidden = false;
+  $("btn-fechar-compartilhar").focus();
+}
+
+function fecharCompartilhar() {
+  $("compartilhar").hidden = true;
+  $("btn-compartilhar").focus();
+}
+
+/* --------------------------------------------------------- navegação/abas */
+
+function mudarAba(aba) {
+  estado.aba = aba;
+  for (const botao of document.querySelectorAll(".abas button")) {
+    botao.setAttribute("aria-selected", String(botao.dataset.aba === aba));
+  }
+  for (const nome of ["escala", "pessoas", "equilibrio"]) {
+    $(`aba-${nome}`).hidden = nome !== aba;
+  }
+  if (aba === "equilibrio") carregarEquilibrio();
+}
+
+async function mudarMes(texto) {
+  if (!mesValido(texto)) {
+    $("campo-mes").value = estado.mes;
+    avisar("Escolha um mês entre 2000 e 2100.", "erro");
+    return;
+  }
+  estado.mes = texto;
+  estado.resumo = null;
+  $("campo-mes").value = texto;
+  localStorage.setItem(CHAVE_MES, texto);
+  renderizar();
+  try {
+    await carregarMes();
+  } catch (erro) {
+    avisar(erro.message, "erro");
+  }
+  renderizar();
+}
+
+/* ------------------------------------------------------------------ início */
+
+function ligarEventos() {
+  for (const botao of document.querySelectorAll(".abas button")) {
+    botao.addEventListener("click", () => mudarAba(botao.dataset.aba));
+  }
+  $("mes-anterior").addEventListener("click", () => mudarMes(deslocarMes(estado.mes, -1)));
+  $("mes-seguinte").addEventListener("click", () => mudarMes(deslocarMes(estado.mes, 1)));
+  $("campo-mes").addEventListener("change", (e) => mudarMes(e.target.value));
+
+  $("btn-gerar").addEventListener("click", gerar);
+  $("btn-apagar").addEventListener("click", apagar);
+  $("btn-excel").addEventListener("click", baixarExcel);
+  $("btn-compartilhar").addEventListener("click", abrirCompartilhar);
+  $("btn-fechar-compartilhar").addEventListener("click", fecharCompartilhar);
+  $("btn-imprimir").addEventListener("click", () => window.print());
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("compartilhar").hidden) fecharCompartilhar();
+  });
+
+  $("btn-nova-pessoa").addEventListener("click", () => abrirPessoa());
+  $("mostrar-inativos").addEventListener("change", renderizarPessoas);
+  $("form-pessoa").addEventListener("submit", salvarPessoa);
+
+  for (const botao of document.querySelectorAll("[data-fechar]")) {
+    botao.addEventListener("click", () => botao.closest("dialog").close());
+  }
+}
+
+async function iniciar() {
+  ligarEventos();
+
+  const salvo = localStorage.getItem(CHAVE_MES);
+  estado.mes = mesValido(salvo) ? salvo : mesAtual();
+  $("campo-mes").value = estado.mes;
+
+  try {
+    const { dados } = await api("GET", "/api/configuracao");
+    estado.config = dados;
+  } catch (erro) {
+    $("titulo-mes").textContent = "Não foi possível carregar o hub";
+    avisar(erro.message, "erro");
+    return;
+  }
+
+  await atualizarTudo();
+}
+
+iniciar();
+</script>
+</body>
+</html>
